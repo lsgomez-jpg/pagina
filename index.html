@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Paul Night Club · Sistema de Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* =========================================================
+   VARIABLES — paleta vibrante y cálida (NO negra)
+========================================================= */
+:root {
+  --bg:          #fff8f0;
+  --bg-2:        #fff3e6;
+  --bg-card:     #ffffff;
+  --coral:       #f4623a;
+  --coral-light: #ff8c6b;
+  --coral-pale:  #fff0eb;
+  --teal:        #00b4a6;
+  --teal-light:  #e0f7f6;
+  --gold:        #e6a817;
+  --gold-light:  #fff8e1;
+  --plum:        #7c3aed;
+  --plum-light:  #f0ebff;
+  --rose:        #e91e8c;
+  --rose-light:  #fce4f4;
+  --text:        #1a1a2e;
+  --text-2:      #4a4a6a;
+  --text-3:      #9090b0;
+  --border:      #ede8e0;
+  --shadow-sm:   0 2px 12px rgba(244,98,58,0.08);
+  --shadow:      0 8px 32px rgba(244,98,58,0.13);
+  --shadow-lg:   0 20px 60px rgba(244,98,58,0.18);
+  --radius:      20px;
+  --radius-sm:   12px;
+  --font-d:      'Cormorant Garamond', serif;
+  --font-b:      'Nunito', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--bg);
+  font-family: var(--font-b);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* =========================================================
+   FONDO DECORATIVO — burbujas de color
+========================================================= */
+body::before {
+  content:'';
+  position: fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(circle 500px at 5% 15%,  rgba(244,98,58,0.07)  0%, transparent 70%),
+    radial-gradient(circle 400px at 95% 10%,  rgba(0,180,166,0.07)  0%, transparent 70%),
+    radial-gradient(circle 350px at 50% 90%,  rgba(230,168,23,0.07) 0%, transparent 70%),
+    radial-gradient(circle 300px at 85% 55%,  rgba(124,58,237,0.05) 0%, transparent 70%);
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+header {
+  position: relative; z-index: 2;
+  background: linear-gradient(135deg, var(--coral) 0%, #e0453a 50%, var(--rose) 100%);
+  padding: 0 32px;
+  overflow: hidden;
+}
+header::before {
+  content:'';
+  position: absolute; inset:0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='20'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.header-inner {
+  position: relative; z-index:1;
+  max-width: 1260px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 0;
+  flex-wrap: wrap; gap:16px;
+}
+.header-brand { display:flex; align-items:center; gap:16px; }
+.header-logo {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  border: 2px solid rgba(255,255,255,0.4);
+  display: flex; align-items:center; justify-content:center;
+  font-size: 1.6rem;
+}
+.header-texts h1 {
+  font-family: var(--font-d);
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 700; color:#fff; line-height:1;
+  letter-spacing: .5px;
+}
+.header-texts p { font-size:13px; color:rgba(255,255,255,.75); margin-top:3px; letter-spacing:.3px; }
+.header-badge {
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 30px; padding: 8px 18px;
+  color:#fff; font-size:13px; font-weight:700;
+  display:flex; align-items:center; gap:8px;
+}
+.badge-dot { width:8px; height:8px; border-radius:50%; background:#4ade80; animation:blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* =========================================================
+   LAYOUT PRINCIPAL
+========================================================= */
+.container {
+  position: relative; z-index:1;
+  max-width: 1260px; margin: 0 auto;
+  padding: 36px 20px 80px;
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  grid-template-areas: "catalog order" "received received" "chain chain";
+  gap: 28px;
+  align-items: start;
+}
+@media(max-width:960px){
+  .container { grid-template-columns:1fr; grid-template-areas:"catalog""order""received""chain"; }
+}
+
+/* =========================================================
+   TÍTULOS DE SECCIÓN
+========================================================= */
+.sec-head {
+  display:flex; align-items:center; gap:12px; margin-bottom:22px;
+}
+.sec-head h2 {
+  font-family: var(--font-d); font-size:1.65rem; font-weight:700;
+}
+.sec-head .pill {
+  font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase;
+  padding: 4px 12px; border-radius:20px;
+}
+.pill-coral { background:var(--coral-pale); color:var(--coral); }
+.pill-teal  { background:var(--teal-light); color:var(--teal); }
+.pill-gold  { background:var(--gold-light); color:#b07d00; }
+.pill-plum  { background:var(--plum-light); color:var(--plum); }
+
+/* =========================================================
+   SECCIÓN 1 — CATÁLOGO
+========================================================= */
+#catalog { grid-area: catalog; }
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 18px;
+}
+
+/* ── Tarjeta de bebida ── */
+.drink-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  cursor: pointer;
+  transition: transform .22s, box-shadow .22s, border-color .22s;
+  animation: popIn .4s cubic-bezier(.22,.68,0,1.2) both;
+}
+.drink-card:nth-child(1){animation-delay:.05s}
+.drink-card:nth-child(2){animation-delay:.10s}
+.drink-card:nth-child(3){animation-delay:.15s}
+.drink-card:nth-child(4){animation-delay:.20s}
+.drink-card:nth-child(5){animation-delay:.25s}
+.drink-card:nth-child(6){animation-delay:.30s}
+@keyframes popIn {
+  from{opacity:0;transform:scale(.88) translateY(14px)}
+  to{opacity:1;transform:none}
+}
+.drink-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: var(--shadow-lg);
+}
+.drink-card.added { border-color: var(--teal); animation: shake .3s ease; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-4px)}
+  75%{transform:translateX(4px)}
+}
+
+/* Imagen de la bebida — usamos imágenes de Unsplash (CDN libre) */
+.drink-img-wrap {
+  width:100%; aspect-ratio:4/3; overflow:hidden;
+  position:relative;
+}
+.drink-img-wrap img {
+  width:100%; height:100%; object-fit:cover;
+  transition: transform .5s ease;
+}
+.drink-card:hover .drink-img-wrap img { transform: scale(1.08); }
+
+/* Badge de precio sobre la imagen */
+.price-badge {
+  position:absolute; top:10px; right:10px;
+  background: var(--coral);
+  color:#fff; font-weight:800; font-size:12px;
+  padding:4px 10px; border-radius:20px;
+  box-shadow: 0 2px 8px rgba(244,98,58,.4);
+}
+
+/* Body de la tarjeta */
+.drink-body {
+  padding: 12px 14px 14px;
+  display:flex; flex-direction:column; gap:10px;
+}
+.drink-name { font-size:.95rem; font-weight:700; color:var(--text); }
+.drink-desc { font-size:.78rem; color:var(--text-3); line-height:1.5; }
+
+.btn-add {
+  width:100%; padding:9px 0;
+  border: 2px solid var(--coral);
+  background: transparent;
+  border-radius: var(--radius-sm);
+  color: var(--coral); font-family: var(--font-b);
+  font-size:13px; font-weight:800; letter-spacing:.3px;
+  cursor:pointer; transition: background .18s, color .18s, transform .12s;
+}
+.btn-add:hover { background:var(--coral); color:#fff; }
+.btn-add:active { transform:scale(.96); }
+.drink-card.added .btn-add { background:var(--teal); border-color:var(--teal); color:#fff; }
+
+/* =========================================================
+   SECCIÓN 2 — PANEL DE PEDIDO (SIDEBAR)
+========================================================= */
+#order-panel {
+  grid-area: order;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  padding: 28px 22px 24px;
+  position: sticky; top: 20px;
+  display: flex; flex-direction:column; gap:18px;
+}
+
+/* Items del carrito */
+#order-items { display:flex; flex-direction:column; gap:8px; min-height:50px; }
+
+.empty-cart {
+  text-align:center; color:var(--text-3); font-size:13px; padding:16px 0;
+}
+.empty-cart span { font-size:2.2rem; display:block; margin-bottom:6px; }
+
+.order-item {
+  display:flex; align-items:center; gap:8px;
+  background: var(--bg); border-radius: var(--radius-sm);
+  padding:9px 12px;
+  animation: slideR .2s ease;
+  border: 1px solid var(--border);
+}
+@keyframes slideR { from{opacity:0;transform:translateX(10px)} to{opacity:1;transform:none} }
+.oi-name  { flex:1; font-size:13px; font-weight:700; color:var(--text); }
+.oi-qty {
+  background: var(--coral); color:#fff;
+  font-size:11px; font-weight:800;
+  width:20px; height:20px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.oi-price { font-size:13px; font-weight:700; color:var(--coral); min-width:60px; text-align:right; }
+.oi-del {
+  background:none; border:none; color:var(--text-3);
+  cursor:pointer; font-size:15px; line-height:1; padding:0 2px;
+  transition:color .15s;
+}
+.oi-del:hover { color:#e53e3e; }
+
+.order-sep { border:none; border-top:2px dashed var(--border); margin:2px 0; }
+
+.order-total-row {
+  display:flex; justify-content:space-between; align-items:center;
+  font-weight:800; font-size:15px;
+}
+.total-num {
+  font-family:var(--font-d); font-size:1.8rem; font-weight:700; color:var(--coral);
+}
+
+/* Campos del formulario */
+.form-field { display:flex; flex-direction:column; gap:6px; }
+.form-field label {
+  font-size:11px; font-weight:800; letter-spacing:.8px;
+  text-transform:uppercase; color:var(--text-3);
+}
+.form-field input, .form-field select {
+  background: var(--bg); border: 2px solid var(--border);
+  border-radius: var(--radius-sm); padding:10px 14px;
+  font-family:var(--font-b); font-size:14px; color:var(--text);
+  outline:none; transition:border-color .2s, box-shadow .2s;
+}
+.form-field input:focus, .form-field select:focus {
+  border-color:var(--coral);
+  box-shadow: 0 0 0 3px rgba(244,98,58,.12);
+}
+.form-field select option { background:#fff; }
+
+/* Selección visual del método de pago */
+.pago-opts {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+}
+.pago-opt {
+  border: 2px solid var(--border); border-radius:var(--radius-sm);
+  padding:10px 6px; text-align:center; cursor:pointer;
+  transition: border-color .15s, background .15s, transform .12s;
+  font-size:12px; font-weight:700; color:var(--text-2);
+  user-select:none;
+}
+.pago-opt .pago-icon { font-size:1.4rem; display:block; margin-bottom:4px; }
+.pago-opt:hover { border-color:var(--coral); background:var(--coral-pale); transform:translateY(-2px); }
+.pago-opt.selected { border-color:var(--coral); background:var(--coral-pale); color:var(--coral); }
+
+/* Botón confirmar */
+.btn-confirm {
+  width:100%; padding:15px;
+  background: linear-gradient(135deg, var(--coral), var(--rose));
+  border:none; border-radius:var(--radius-sm);
+  color:#fff; font-family:var(--font-b);
+  font-size:15px; font-weight:800; letter-spacing:.3px;
+  cursor:pointer;
+  box-shadow: 0 6px 24px rgba(244,98,58,.35);
+  transition: transform .2s, box-shadow .2s, opacity .2s;
+}
+.btn-confirm:hover { transform:translateY(-2px); box-shadow:0 10px 32px rgba(244,98,58,.45); }
+.btn-confirm:active { transform:scale(.98); }
+.btn-confirm:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+
+/* =========================================================
+   SECCIÓN 3 — PEDIDOS RECIBIDOS
+========================================================= */
+#received { grid-area: received; }
+#orders-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(270px,1fr));
+  gap:18px;
+}
+.no-orders {
+  grid-column:1/-1; text-align:center; color:var(--text-3);
+  padding:40px; font-size:14px; font-weight:600;
+}
+
+.order-card {
+  background:var(--bg-card); border-radius:var(--radius);
+  border-left: 5px solid var(--coral);
+  box-shadow: var(--shadow-sm);
+  padding:20px;
+  animation: cardUp .35s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes cardUp { from{opacity:0;transform:scale(.94) translateY(12px)} to{opacity:1;transform:none} }
+.oc-top {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
+}
+.oc-mesa {
+  background:var(--coral); color:#fff;
+  font-weight:800; font-size:13px; padding:4px 12px; border-radius:20px;
+}
+.oc-time { font-size:11px; color:var(--text-3); }
+.oc-name { font-weight:800; font-size:15px; margin-bottom:8px; }
+.oc-products { font-size:13px; color:var(--text-2); line-height:1.8; margin-bottom:12px; }
+.oc-foot { display:flex; justify-content:space-between; align-items:center; border-top:1px dashed var(--border); padding-top:10px; }
+.oc-total { font-family:var(--font-d); font-size:1.25rem; font-weight:700; color:var(--coral); }
+.oc-pago {
+  font-size:11px; font-weight:800; letter-spacing:.5px; text-transform:uppercase;
+  padding:4px 12px; border-radius:20px;
+}
+.pg-efectivo     { background:#dcfce7; color:#16a34a; }
+.pg-tarjeta      { background:#dbeafe; color:#1d4ed8; }
+.pg-transferencia{ background:#fce7f3; color:#be185d; }
+
+/* =========================================================
+   SECCIÓN 4 — BLOCKCHAIN
+========================================================= */
+#chain { grid-area:chain; }
+#chain-wrap { display:flex; flex-direction:column; gap:14px; }
+.no-blocks { color:var(--text-3); text-align:center; padding:30px; font-size:14px; font-weight:600; }
+
+.block-item {
+  background:var(--bg-card); border-radius:var(--radius);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow-sm);
+  padding:18px 20px;
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+.block-genesis { border-top:4px solid var(--teal); }
+.block-normal  { border-top:4px solid var(--gold); }
+.block-top {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:10px; flex-wrap:wrap; gap:6px;
+}
+.block-num {
+  font-family:var(--font-d); font-size:1.1rem; font-weight:700; color:var(--teal);
+}
+.block-normal .block-num { color:var(--gold); }
+.block-ts { font-size:11px; color:var(--text-3); font-weight:600; }
+.block-data-text { font-size:13px; color:var(--text-2); margin-bottom:10px; line-height:1.7; }
+.hashes { display:flex; flex-direction:column; gap:5px; }
+.hash-row { display:flex; gap:8px; align-items:flex-start; font-size:11px; }
+.hlabel { color:var(--text-3); font-weight:800; white-space:nowrap; min-width:105px; }
+.hval   { font-family:'Courier New',monospace; color:var(--teal); word-break:break-all; font-size:10.5px; }
+.hval.prev { color:var(--text-3); }
+.block-normal .hval { color:var(--gold); }
+.chain-arrow { text-align:center; color:var(--gold); font-size:22px; opacity:.5; margin:-2px 0; }
+
+/* =========================================================
+   TOAST
+========================================================= */
+#toast {
+  position:fixed; bottom:28px; right:24px; z-index:999;
+  background:var(--bg-card); border-left:4px solid var(--coral);
+  border-radius:var(--radius-sm); padding:14px 18px;
+  font-size:14px; font-weight:700; color:var(--text);
+  box-shadow:var(--shadow-lg);
+  display:flex; align-items:center; gap:10px;
+  transform:translateY(80px) scale(.95); opacity:0;
+  transition:transform .3s cubic-bezier(.22,.68,0,1.1), opacity .3s;
+  max-width:320px;
+}
+#toast.show { transform:none; opacity:1; }
+#toast.ok   { border-color:var(--teal); }
+#toast.err  { border-color:#e53e3e; }
+.t-icon { font-size:1.4rem; }
+
+/* =========================================================
+   RESPONSIVE TWEAKS
+========================================================= */
+@media(max-width:600px){
+  .catalog-grid { grid-template-columns:repeat(2,1fr); gap:12px; }
+  .pago-opts    { grid-template-columns:repeat(3,1fr); }
+  header .header-badge { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========================================
+     HEADER
+======================================== -->
+<header>
+  <div class="header-inner">
+      <div class="header-brand">
+      <div class="header-logo">PN</div>
+      <div class="header-texts">
+        <h1>Paul Night Club</h1>
+        <p>Sistema de pedidos desde la mesa · Blockchain Simulada</p>
+      </div>
+    </div>
+    <div class="header-badge">
+      <span class="badge-dot"></span>
+      Sistema en línea
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ======================================
+       SECCIÓN 1 — CATÁLOGO
+  ====================================== -->
+  <section id="catalog">
+    <div class="sec-head">
+      <h2>Catálogo de Bebidas</h2>
+      <span class="pill pill-coral">6 productos</span>
+    </div>
+    <div class="catalog-grid" id="catalog-grid">
+      <!-- Generado por JS -->
+    </div>
+  </section>
+
+  <!-- ======================================
+       SECCIÓN 2 — PANEL DE PEDIDO
+  ====================================== -->
+  <aside id="order-panel">
+    <div class="sec-head" style="margin-bottom:0">
+      <h2>Tu Pedido</h2>
+      <span class="pill pill-coral" id="items-count">0 items</span>
+    </div>
+
+    <!-- Resumen carrito -->
+    <div id="order-items">
+      <div class="empty-cart">
+        Agrega bebidas desde el catálogo
+      </div>
+    </div>
+    <hr class="order-sep">
+
+    <!-- Total -->
+    <div class="order-total-row">
+      <span>Total a pagar</span>
+      <span class="total-num" id="order-total">$0</span>
+    </div>
+
+    <!-- Nombre -->
+    <div class="form-field">
+      <label>Nombre del cliente</label>
+      <input type="text" id="f-nombre" placeholder="Ej: Valentina Torres" autocomplete="off"/>
+    </div>
+
+    <!-- Mesa -->
+    <div class="form-field">
+      <label>Número de mesa</label>
+      <input type="number" id="f-mesa" placeholder="Ej: 5" min="1" max="99"/>
+    </div>
+
+    <!-- Método de pago visual -->
+    <div class="form-field">
+      <label>Método de pago</label>
+      <div class="pago-opts">
+        <div class="pago-opt" data-val="efectivo" onclick="selPago(this)">
+          <span class="pago-icon">💵</span>Efectivo
+        </div>
+        <div class="pago-opt" data-val="tarjeta" onclick="selPago(this)">
+          <span class="pago-icon">💳</span>Tarjeta
+        </div>
+        <div class="pago-opt" data-val="transferencia" onclick="selPago(this)">
+          <span class="pago-icon">📲</span>Transfer.
+        </div>
+      </div>
+      <input type="hidden" id="f-pago" value="">
+    </div>
+
+    <button class="btn-confirm" id="btn-confirm" onclick="confirmarPedido()">
+      🎉 Confirmar Pedido
+    </button>
+  </aside>
+
+  <!-- ======================================
+       SECCIÓN 3 — PEDIDOS RECIBIDOS
+  ====================================== -->
+  <section id="received">
+    <div class="sec-head">
+      <h2>Pedidos Recibidos</h2>
+      <span class="pill pill-teal" id="orders-count">0 pedidos</span>
+    </div>
+    <div id="orders-grid">
+      <div class="no-orders">Aún no hay pedidos esta noche. El primero es tuyo.</div>
+    </div>
+  </section>
+
+  <!-- ======================================
+       SECCIÓN 4 — BLOCKCHAIN
+  ====================================== -->
+  <section id="chain">
+    <div class="sec-head">
+      <h2>Blockchain de Pedidos</h2>
+      <span class="pill pill-gold" id="chain-count">1 bloque</span>
+    </div>
+    <p style="font-size:13px;color:var(--text-3);margin-bottom:18px;line-height:1.6;">
+      Cada pedido genera un bloque encadenado al anterior mediante su hash.
+      Si se modifica cualquier bloque, el hash cambia y la cadena queda inválida.
+    </p>
+    <div id="chain-wrap">
+      <!-- Generado por JS -->
+    </div>
+  </section>
+
+</div>
+
+<!-- Toast -->
+<div id="toast">
+  <span class="t-icon" id="t-icon">✅</span>
+  <span id="t-msg">Mensaje</span>
+</div>
+
+<script>
+/* ============================================================
+   PAUL NIGHT CLUB — Sistema de pedidos con Blockchain Simulada
+   ============================================================
+   Flujo:
+   1. Catálogo carga con imágenes reales (Unsplash CDN libre)
+   2. "Agregar" → añade al carrito (currentOrder)
+   3. "Confirmar Pedido" → valida → crea objeto pedido →
+      agrega bloque a la Blockchain → renderiza todo
+   4. Blockchain: cada bloque enlaza previousHash del anterior.
+      Cualquier modificación invalida la cadena.
+   ============================================================ */
+
+/* ── CATÁLOGO ────────────────────────────────────────────── */
+const DRINKS = [
+  {
+    id:'cerveza', nombre:'Cerveza',  precio:9000,
+    desc:'Fría y refrescante. La favorita de la noche.',
+    img:'imagenes/cerveza.avif',
+    color:'var(--gold)'
+  },
+  {
+    id:'whisky',  nombre:'Whisky',   precio:28000,
+    desc:'Single malt o blend, para los que saben.',
+    img:'imagenes/whisky.webp',
+    color:'var(--coral)'
+  },
+  {
+    id:'vodka',   nombre:'Vodka',    precio:18000,
+    desc:'Puro o en cóctel. Suave y elegante.',
+    img:'imagenes/vodka.jpg',
+    color:'var(--teal)'
+  },
+  {
+    id:'ron',     nombre:'Ron',      precio:15000,
+    desc:'Caribeño, dulce, con carácter propio.',
+    img:'imagenes/ron.jpg',
+    color:'var(--rose)'
+  },
+  {
+    id:'coctel',  nombre:'Cóctel',   precio:22000,
+    desc:'Mezcla del bartender. Sorpresa cada vez.',
+    img:'imagenes/coctel.jpg',
+    color:'var(--plum)'
+  },
+  {
+    id:'agua',    nombre:'Agua',     precio:3000,
+    desc:'Mineral o natural. Hidratación es clave.',
+    img:'imagenes/agua.jpg',
+    color:'#0ea5e9'
+  },
+];
+
+/* ── CARRITO ─────────────────────────────────────────────── */
+let cart = {};  // { [id]: { ...drink, qty } }
+
+/* ── FORMATO MONEDA ─────────────────────────────────────── */
+const $$ = n => '$' + n.toLocaleString('es-CO');
+
+/* ── HASH SIMPLE (determinístico, simula SHA-256) ────────── */
+function hash(str) {
+  let h1=0xdeadbeef, h2=0x41c6ce57;
+  for(let i=0,c;i<str.length;i++){
+    c=str.charCodeAt(i);
+    h1=Math.imul(h1^c,2654435761);
+    h2=Math.imul(h2^c,1597334677);
+  }
+  h1=Math.imul(h1^(h1>>>16),2246822507); h1^=Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507); h2^=Math.imul(h1^(h1>>>13),3266489909);
+  const hex=(4294967296+h1).toString(16).padStart(8,'0')+(4294967296+h2).toString(16).padStart(8,'0');
+  return (hex+hex+hex+hex).substring(0,64);
+}
+
+/* ── CLASES BLOCKCHAIN ───────────────────────────────────── */
+class Block {
+  constructor(idx, ts, data, prevHash=''){
+    this.index=idx; this.timestamp=ts;
+    this.data=data; this.previousHash=prevHash;
+    this.hash=this.calc();
+  }
+  calc(){ return hash(this.index+this.timestamp+JSON.stringify(this.data)+this.previousHash); }
+}
+
+class Blockchain {
+  constructor(){ this.chain=[this.genesis()]; }
+  genesis(){
+    return new Block(0, new Date().toISOString(),
+      { tipo:'GENESIS', msg:'Paul Night Club — Cadena de pedidos iniciada' },
+      '0000000000000000000000000000000000000000000000000000000000000000');
+  }
+  last(){ return this.chain[this.chain.length-1]; }
+  add(data){
+    const b=new Block(this.chain.length, new Date().toISOString(), data, this.last().hash);
+    this.chain.push(b); return b;
+  }
+}
+
+const bc = new Blockchain();
+let ordersCount = 0;
+
+/* ── RENDER CATÁLOGO ─────────────────────────────────────── */
+function renderCatalog(){
+  const grid=document.getElementById('catalog-grid');
+  grid.innerHTML='';
+  DRINKS.forEach(d=>{
+    const art=document.createElement('article');
+    art.className='drink-card'; art.id='dc-'+d.id;
+    art.innerHTML=`
+      <div class="drink-img-wrap">
+        <img src="${d.img}" alt="${d.nombre}" loading="lazy"
+             onerror="this.style.display='none'" />
+        <span class="price-badge">${$$(d.precio)}</span>
+      </div>
+      <div class="drink-body">
+        <div class="drink-name">${d.nombre}</div>
+        <div class="drink-desc">${d.desc}</div>
+        <button class="btn-add" onclick="addToCart('${d.id}')">+ Agregar</button>
+      </div>`;
+    grid.appendChild(art);
+  });
+}
+
+/* ── AGREGAR AL CARRITO ──────────────────────────────────── */
+function addToCart(id){
+  const d=DRINKS.find(x=>x.id===id);
+  if(!d)return;
+  cart[id] ? cart[id].qty++ : (cart[id]={...d, qty:1});
+  const card=document.getElementById('dc-'+id);
+  card.classList.add('added');
+  setTimeout(()=>card.classList.remove('added'),600);
+  renderSummary();
+  toast('ok','','Agregado: '+d.nombre);
+}
+
+/* ── QUITAR DEL CARRITO ──────────────────────────────────── */
+function removeFromCart(id){
+  if(!cart[id])return;
+  cart[id].qty--; if(cart[id].qty<=0) delete cart[id];
+  renderSummary();
+}
+
+/* ── RENDERIZAR RESUMEN DEL PEDIDO ───────────────────────── */
+function renderSummary(){
+  const box=document.getElementById('order-items');
+  const totalEl=document.getElementById('order-total');
+  const countEl=document.getElementById('items-count');
+  const items=Object.values(cart);
+
+  if(!items.length){
+    box.innerHTML=`<div class="empty-cart"><span>🛒</span>Agrega bebidas desde el catálogo</div>`;
+    totalEl.textContent='$0'; countEl.textContent='0 items'; return;
+  }
+
+  let total=0; let totalItems=0;
+  box.innerHTML='';
+  items.forEach(it=>{
+    const sub=it.precio*it.qty; total+=sub; totalItems+=it.qty;
+    const div=document.createElement('div');
+    div.className='order-item';
+    div.innerHTML=`
+      <span class="oi-name">${it.nombre}</span>
+      <span class="oi-qty">${it.qty}</span>
+      <span class="oi-price">${$$(sub)}</span>
+      <button class="oi-del" onclick="removeFromCart('${it.id}')" title="Quitar">✕</button>`;
+    box.appendChild(div);
+  });
+  totalEl.textContent=$$(total);
+  countEl.textContent=totalItems+' item'+(totalItems!==1?'s':'');
+}
+
+/* ── SELECCIÓN MÉTODO DE PAGO ────────────────────────────── */
+function selPago(el){
+  document.querySelectorAll('.pago-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('f-pago').value=el.dataset.val;
+}
+
+/* ── CONFIRMAR PEDIDO ────────────────────────────────────── */
+function confirmarPedido(){
+  const nombre=document.getElementById('f-nombre').value.trim();
+  const mesa=document.getElementById('f-mesa').value.trim();
+  const pago=document.getElementById('f-pago').value;
+  const items=Object.values(cart);
+
+  if(!nombre) { toast('err','❌','Ingresa el nombre del cliente'); return; }
+  if(!mesa)   { toast('err','❌','Ingresa el número de mesa'); return; }
+  if(!pago)   { toast('err','❌','Selecciona un método de pago'); return; }
+  if(!items.length){ toast('err','❌','Agrega al menos una bebida'); return; }
+
+  const total=items.reduce((s,i)=>s+i.precio*i.qty,0);
+  const pedido={
+    mesa, cliente:nombre, pago, total,
+    productos:items.map(i=>({nombre:i.nombre,qty:i.qty,precio:i.precio})),
+    timestamp:new Date().toLocaleString('es-CO')
+  };
+
+  // ① Bloque en blockchain
+  const bloque=bc.add(pedido);
+  // ② Mostrar tarjeta de pedido
+  ordersCount++;
+  renderOrderCard(pedido);
+  // ③ Mostrar bloque
+  renderBlock(bloque);
+  // ④ Actualizar contador cadena
+  document.getElementById('chain-count').textContent=bc.chain.length+' bloques';
+
+  // ⑤ Limpiar
+  cart={};
+  document.getElementById('f-nombre').value='';
+  document.getElementById('f-mesa').value='';
+  document.getElementById('f-pago').value='';
+  document.querySelectorAll('.pago-opt').forEach(e=>e.classList.remove('selected'));
+  renderSummary();
+
+  document.getElementById('orders-count').textContent=ordersCount+' pedido'+(ordersCount!==1?'s':'');
+  toast('ok','🎉',`Pedido de ${nombre} · Mesa ${mesa} confirmado`);
+}
+
+/* ── RENDERIZAR TARJETA DE PEDIDO ────────────────────────── */
+function renderOrderCard(p){
+  const grid=document.getElementById('orders-grid');
+  const noOrders=grid.querySelector('.no-orders');
+  if(noOrders) noOrders.remove();
+
+  const prods=p.productos.map(x=>`${x.qty}× ${x.nombre}`).join('<br>');
+  const pagoClass={ efectivo:'pg-efectivo', tarjeta:'pg-tarjeta', transferencia:'pg-transferencia' }[p.pago];
+  const pagoLabel={ efectivo:'💵 Efectivo', tarjeta:'💳 Tarjeta', transferencia:'📲 Transferencia' }[p.pago];
+
+  const card=document.createElement('div');
+  card.className='order-card';
+  card.innerHTML=`
+    <div class="oc-top">
+      <span class="oc-mesa">Mesa ${p.mesa}</span>
+      <span class="oc-time">${p.timestamp}</span>
+    </div>
+    <div class="oc-name">👤 ${p.cliente}</div>
+    <div class="oc-products">${prods}</div>
+    <div class="oc-foot">
+      <span class="oc-total">${$$(p.total)}</span>
+      <span class="oc-pago ${pagoClass}">${pagoLabel}</span>
+    </div>`;
+  grid.insertBefore(card, grid.firstChild);
+}
+
+/* ── RENDERIZAR BLOQUE BLOCKCHAIN ────────────────────────── */
+function renderBlock(b){
+  const wrap=document.getElementById('chain-wrap');
+  const isGenesis=b.index===0;
+
+  // Conector flecha entre bloques
+  if(wrap.children.length>0){
+    const arr=document.createElement('div');
+    arr.className='chain-arrow'; arr.textContent='⬆';
+    wrap.insertBefore(arr, wrap.firstChild);
+  }
+
+  let dataHtml='';
+  if(isGenesis){
+    dataHtml=`<em style="color:var(--teal)">${b.data.msg}</em>`;
+  } else {
+    const d=b.data;
+    const pr=d.productos.map(p=>`${p.qty}× ${p.nombre}`).join(', ');
+    dataHtml=`<strong>Mesa:</strong> ${d.mesa} · <strong>Cliente:</strong> ${d.cliente}<br><strong>Productos:</strong> ${pr}<br><strong>Total:</strong> ${$$(d.total)} · <strong>Pago:</strong> ${d.pago}`;
+  }
+
+  const div=document.createElement('div');
+  div.className='block-item '+(isGenesis?'block-genesis':'block-normal');
+  div.innerHTML=`
+    <div class="block-top">
+      <span class="block-num">${isGenesis?'⚙ Bloque Génesis':'🔗 Bloque #'+b.index}</span>
+      <span class="block-ts">${new Date(b.timestamp).toLocaleString('es-CO')}</span>
+    </div>
+    <div class="block-data-text">${dataHtml}</div>
+    <div class="hashes">
+      <div class="hash-row"><span class="hlabel">🔑 Hash:</span><span class="hval">${b.hash}</span></div>
+      <div class="hash-row"><span class="hlabel">⬅ Hash anterior:</span><span class="hval prev">${b.previousHash}</span></div>
+    </div>`;
+  wrap.insertBefore(div, wrap.firstChild);
+}
+
+/* ── TOAST ───────────────────────────────────────────────── */
+let toastTimer;
+function toast(type, icon, msg){
+  const el=document.getElementById('toast');
+  document.getElementById('t-icon').textContent='';
+  document.getElementById('t-msg').textContent=msg;
+  el.className=''; el.classList.add('show', type);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+/* ── INIT ────────────────────────────────────────────────── */
+renderCatalog();
+renderBlock(bc.chain[0]);  // Mostrar bloque génesis al arrancar
+</script>
+</body>
+</html>
